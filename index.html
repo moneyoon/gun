@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -7,8 +8,19 @@
     body { margin:0; overflow:hidden; background:#000; font-family:monospace; cursor:auto; }
     #hud { position:absolute; top:20px; left:20px; color:#0f0; z-index:10; text-shadow:0 0 5px #0f0; display:none; }
     #hud div { font-size:22px; margin-bottom:5px; }
-    #crosshair { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
-                 color:#0f0; font-size:24px; z-index:10; pointer-events:none; display:none; }
+    #crosshair { position:absolute; top:50%; left:50%; width:var(--cs,44px); height:var(--cs,44px);
+                 transform:translate(-50%,-50%); color:#0f0; z-index:10; pointer-events:none; display:none; }
+    #crosshair i { position:absolute; display:block; background:currentColor;
+                   box-shadow:0 0 3px rgba(0,0,0,.75), 0 0 1px rgba(0,0,0,.9); }
+    /* 外围空心十字：四臂贴边，中间留出空心 */
+    #crosshair .ch-h { height:2px; width:32%; top:calc(50% - 1px); }
+    #crosshair .ch-l { left:0; }  #crosshair .ch-r { right:0; }
+    #crosshair .ch-v { width:2px; height:32%; left:calc(50% - 1px); }
+    #crosshair .ch-t { top:0; }   #crosshair .ch-b { bottom:0; }
+    /* 中心小点 */
+    #crosshair .ch-dot { position:absolute; top:50%; left:50%; width:3px; height:3px;
+                         margin:-1.5px 0 0 -1.5px; background:currentColor; border-radius:50%;
+                         box-shadow:0 0 3px rgba(0,0,0,.8); }
     #scope { position:absolute; inset:0; z-index:9; pointer-events:none; display:none; }
     #scope .ring { position:absolute; top:50%; left:50%; width:340px; height:340px;
                    transform:translate(-50%,-50%); border:2px solid #0f06; border-radius:50%; }
@@ -152,7 +164,8 @@
         border-radius:6px; padding:5px 8px; font-family:monospace; }
 #settings input[type=color]{ width:52px; height:30px; border:1px solid #356; background:#0a1626; border-radius:6px; }
 #settings .sub{ color:#789; font-size:12px; margin-top:-6px; }
-.monly{ }
+/* 键位调试仅在触屏设备显示，电脑端设置不显示 */
+@media (hover:hover) and (pointer:fine){ .monly{ display:none !important } }
 
 </style>
 </head>
@@ -173,9 +186,13 @@
 
 <div class="overlay" id="about" style="display:none">
     <h1>关于 · 方块战场</h1>
-    <div style="color:#9cf;font-size:15px;margin-bottom:10px">版本 v19 · 更新日期 2026-12-19</div>
+    <div style="color:#9cf;font-size:15px;margin-bottom:10px">版本 v20 · 更新日期 2026-12-20</div>
     <div id="aboutBody" style="max-width:660px;max-height:66vh;overflow:auto;text-align:left;color:#bcd;font-size:14px;line-height:1.85;background:#101826;border:1px solid #345;border-radius:10px;padding:16px 20px">
        <b style="color:#0ff">更新日志</b><br>
+       · 【v20】准心改为外围空心十字并加中心准星点；弹道改按准心射线绘制，修正子弹看起来从准心右下角射出<br>
+       · 新增卡牌：坚如磐石（站立不动伤害 +30%）、修甲包（每秒恢复 2 点护甲）、大背包（背包容量 +1）、放手一搏（护盾 -50% / 生命上限 +150%）、坚硬外壳（护盾 +150% / 生命上限 -30%）<br>
+       · 每次弹出卡牌选择均可免费刷新一次选项；阵亡界面移除“重新部署”按钮<br>
+       · 设置新增弹道显示开关、音效开关与音量大小；键位调试仅触屏设备显示，电脑端不再显示<br>
        · 【v19】击倒隐藏角色模型、视角不变黑；无自救器直接阵亡（可重新部署/返回主界面）
        · 存档改滚动列表，删除存档需二次确认；修正槽位提示；准心改为与实际散布一致的大十字
        · 狙击8发提速、霰弹12发单颗18提速、冲锋枪提速；所有枪械 Z 键调倍率；每把枪独立模型（含手枪）
@@ -197,7 +214,7 @@
        · 大幅提高 BOSS 与究极怪血量（BOSS ≥ 5 倍）；哨塔新增可攀爬梯子，房屋新增可站立房顶<br>
        · 修复 Esc 需按两次才暂停的问题<br>
        · 狙击/霰弹/手枪支持长按连发（按原射速）；新增军刀专用模型<br>
-       · 卡牌刷新改为每次选卡均可免费刷新一次（之后 20 金币/次）<br>
+       · 卡牌刷新：每次选卡均可免费刷新一次（之后 20 金币/次）<br>
        · 商店新增：护盾电池、箭塔道具；每把枪可独立改装（伤害/射速/弹容，各自封顶，与卡牌效果互不影响）<br>
        · 新增子弹等级 Lv.1~7（全武器伤害加成，按等级颜色显示在屏幕下方），可在商店升级<br>
        · 箭塔：放置后存在 30 秒，每秒自动向附近敌人放箭；商店新道具击杀怪物也能掉落<br>
@@ -222,10 +239,9 @@
     <div id="stat" style="font-size:20px;color:#ccc;margin-bottom:18px"></div>
     <div style="margin-bottom:8px">
         <button class="go" id="deadShop" style="margin-right:10px">商店升级（保留金币）</button>
-        <button class="go" id="deadRedeploy" style="background:#22405c;color:#cef;border:1px solid #58a">重新部署</button>
         <button class="go" id="deadHome" style="background:#5a3a2a;color:#fcd;border:1px solid #a65">返回主界面</button>
     </div>
-    <div style="color:#89a;font-size:13px;max-width:440px;line-height:1.6">阵亡仅保留金币；可进入商店用金币为<span style="color:#bdf">当前枪械/子弹/配件/装备</span>升级后再部署（死亡商店枪械升级仅显示当前枪械）。</div>
+    <div style="color:#89a;font-size:13px;max-width:440px;line-height:1.6">阵亡仅保留金币；可进入商店用金币为<span style="color:#bdf">当前枪械/子弹/配件/装备</span>升级（死亡商店枪械升级仅显示当前枪械），升级后返回主界面重新开局。</div>
 </div>
 
 <div class="overlay" id="shop" style="display:none">
@@ -261,7 +277,7 @@
 <div id="settings">
   <div class="panel">
     <h2>设置</h2>
-    <div class="sub">准心 · 画质 · 帧率 · 渲染距离 · 移动端键位 · 默认顶配</div>
+    <div class="sub">准心 · 画质 · 帧率 · 渲染距离 · 弹道 · 音效音量 · 默认顶配</div>
     <div class="row"><label>准心颜色</label><input type="color" id="setCrossColor"></div>
     <div class="row"><label>画质</label>
       <select id="setQuality"><option value="low">低</option><option value="mid">中</option><option value="high">高(顶配)</option></select></div>
@@ -269,6 +285,12 @@
       <select id="setFps"><option value="0">不限(顶配)</option><option value="60">60</option><option value="30">30</option></select></div>
     <div class="row"><label>渲染距离 <span id="setRdVal"></span></label>
       <input type="range" id="setRenderDist" min="40" max="140" step="5"></div>
+    <div class="row"><label>弹道显示</label>
+      <select id="setTracer"><option value="1">显示弹道</option><option value="0">不显示弹道</option></select></div>
+    <div class="row"><label>音效</label>
+      <select id="setSound"><option value="1">开启音效</option><option value="0">关闭音效</option></select></div>
+    <div class="row"><label>音效音量 <span id="setVolVal"></span></label>
+      <input type="range" id="setVolume" min="0" max="100" step="5"></div>
     <div class="row monly"><label>移动端按键大小</label>
       <input type="range" id="setKeySize" min="0.8" max="1.6" step="0.1"></div>
     <div class="row monly"><label>自定义键位</label>
@@ -302,7 +324,7 @@
     <div class="statbar"><div class="statbar-track"><div id="hpFill"></div></div><div class="statbar-label">生命 <span id="hp">100</span>/<span id="maxhp">100</span></div></div>
     <div class="statbar"><div class="statbar-track"><div id="armorFill"></div></div><div class="statbar-label">护甲 <span id="armorVal">0</span>/<span id="armorCap2">100</span></div></div>
 </div>
-<div id="crosshair">+</div>
+<div id="crosshair"><i class="ch-h ch-l"></i><i class="ch-h ch-r"></i><i class="ch-v ch-t"></i><i class="ch-v ch-b"></i><i class="ch-dot"></i></div>
 <div id="spreadRing"></div>
 <div id="scope"><div class="ring"></div><div class="dot"></div></div>
 <div id="zoomTag">×4 瞄准镜</div>
@@ -351,13 +373,15 @@
 <script>
 /* ===== 蜂鸣器音效 (WebAudio 合成) ===== */
 let AC=null; function ac(){ if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}} return AC; }
-function beep(f,dur,type,vol,f2){ const c=ac(); if(!c)return; try{ const o=c.createOscillator(),g=c.createGain();
+// 全局音效音量系数：音效关闭时为 0
+function volScale(){ if(!SETTINGS.sound) return 0; const v=isFinite(SETTINGS.volume)?SETTINGS.volume:70; return Math.max(0,Math.min(100,v))/100; }
+function beep(f,dur,type,vol,f2){ const c=ac(); if(!c||volScale()<=0)return; try{ const o=c.createOscillator(),g=c.createGain();
     o.type=type||'square'; o.frequency.value=f; if(f2)o.frequency.exponentialRampToValueAtTime(Math.max(30,f2),c.currentTime+dur);
-    g.gain.value=vol||0.05; g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+dur);
+    g.gain.value=(vol||0.05)*volScale(); g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+dur);
     o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime+dur); }catch(e){} }
-function noiseB(dur,vol){ const c=ac(); if(!c)return; try{ const n=Math.floor(c.sampleRate*dur),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);
+function noiseB(dur,vol){ const c=ac(); if(!c||volScale()<=0)return; try{ const n=Math.floor(c.sampleRate*dur),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);
     for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n); const s=c.createBufferSource(),g=c.createGain(); s.buffer=b;
-    g.gain.value=vol||0.15; s.connect(g).connect(c.destination); s.start(); }catch(e){} }
+    g.gain.value=(vol||0.15)*volScale(); s.connect(g).connect(c.destination); s.start(); }catch(e){} }
 const SFX={ shoot(){beep(200,0.06,'square',0.05,90);}, snipe(){beep(120,0.16,'sawtooth',0.07,50);},
   empty(){beep(1400,0.03,'square',0.03);}, reload(){beep(500,0.05,'square',0.04,300);setTimeout(()=>beep(340,0.06,'square',0.04),90);},
   reloadDone(){beep(600,0.05,'square',0.05);setTimeout(()=>beep(850,0.07,'square',0.05),70);},
@@ -369,7 +393,8 @@ const SFX={ shoot(){beep(200,0.06,'square',0.05,90);}, snipe(){beep(120,0.16,'sa
 
 
 /* ================= 设置系统 (默认顶配) ================= */
-const SETTINGS = { cross:'#0f0', quality:'high', fps:0, renderDist:120, keySize:1, customKeys:false };
+const SETTINGS = { cross:'#0f0', quality:'high', fps:0, renderDist:120, keySize:1, customKeys:false,
+                   tracer:true, sound:true, volume:70 };
 const MKEY_DEFAULT = {
   mbExit:{l:'14px',t:'14px'}, mbMed:{r:'118px',t:'210px'}, mbShield:{r:'52px',t:'210px'},
   mbAmmo:{r:'184px',t:'210px'}, mbRevive:{r:'250px',t:'210px'}, mbPick:{r:'150px',t:'288px'}, mbAim:{r:'84px',t:'288px'},
@@ -399,8 +424,8 @@ function updateCrosshair(){
     if(gun.type!=='gun'||!running) return;
     const sp=(ads?0.28:1)*gun.spread*spreadMul();
     const half=sp*innerWidth/4;          // 实际散布在屏幕上的半幅（像素）
-    const fs=Math.max(20, Math.min(320, 18+half*2.4));
-    ch.style.fontSize=fs+'px';           // 大十字随实际腰射散布放大
+    const cs=Math.max(24, Math.min(340, 24+half*2.4));
+    ch.style.setProperty('--cs', cs+'px');   // 外围空心十字随实际腰射散布放大
 }
 /* ================= 武器表 ================= */
 const GUNS = [
@@ -428,20 +453,24 @@ function cycleZoom(){
 }
 
 /* ================= 强化词条 / 金币 / 防弹衣 / 背包 ================= */
-const perk = { dmgMul:1, magMul:1, rateMul:1, reloadMul:1, regen:0, healOnKill:0, maxHp:100, moveMul:1, critRun:false, thorns:0, runGun:false, calm:false, burn:false, alloy:false, undying:false };
+const perk = { dmgMul:1, magMul:1, rateMul:1, reloadMul:1, regen:0, healOnKill:0, maxHp:100, moveMul:1, critRun:false, thorns:0, runGun:false, calm:false, burn:false, alloy:false, undying:false,
+                steady:false, armorRegen:0, bagExtra:0 };
 let coins = 0, armorTier = 0, backpackTier = 0, shopOpen = false, perkOpen = false, lastPerkKills = 0;
 let paused = false, summonOpen = false, altarFight = false, nearAltar = false, settingsOpen = false;
 const ARMOR_TIERS = [50,120,220,350,520,720,1000];
 const BACKPACK_TIERS = [60,140,260,420,620,860,1100];
 const BASE_CAP = 6, BACKPACK_INC = 3;
 const ROMAN = ['无','I','II','III','IV','V','VI','VII'];
-function bagCap(){ return BASE_CAP + backpackTier*BACKPACK_INC; }
+function bagCap(){ return BASE_CAP + backpackTier*BACKPACK_INC + (perk.bagExtra||0); }
 function itemMax(it){ return it.max + backpackTier*(it.grow||0); }
 function effMag(){ return Math.max(1, Math.round(gun.mag*perk.magMul*gunMagMul())); }
 function effRate(){ return gun.rate*perk.rateMul*gunRateMul()*(downed?2.5:1); }
 function effReload(){ return gun.reload*perk.reloadMul; }
 function effDmg(){ return gun.dmg*perk.dmgMul*gunDmgMul()*bulletMul(); }
-function playerShotDmg(){ let d=effDmg(); if(downed) d*=0.4; else if(perk.runGun && movingNow) d*=1.3; return d; }
+function playerShotDmg(){ let d=effDmg(); if(downed) d*=0.4;
+    else if(perk.runGun && movingNow) d*=1.3;
+    else if(perk.steady && !movingNow) d*=1.3;
+    return d; }
 function isBusy(){ return bagOpen||shopOpen||perkOpen||summonOpen||paused||settingsOpen; }
 
 const PERKS = [
@@ -474,6 +503,16 @@ const PERKS = [
     { n:'机动达人',  d:'移动速度 +18%', f:()=>{ perk.moveMul*=1.18; } },
     { n:'堡垒装甲',  d:'护盾上限 +180 并立即充满', f:()=>{ armorCap=Math.min(1000,armorCap+180); armor=armorCap; } },
     { n:'生生不息',  d:'持续回血 +4/秒', f:()=>{ perk.regen+=4; } },
+    { n:'坚如磐石',  d:'站立不动时伤害 +30%', once:true, f:()=>{ perk.steady=true; } },
+    { n:'修甲包',    d:'每秒恢复 2 点护甲值（可叠加）', f:()=>{ perk.armorRegen+=2; } },
+    { n:'大背包',    d:'背包容量 +1（可叠加）', f:()=>{ perk.bagExtra+=1; } },
+    { n:'放手一搏',  d:'护盾最大值 -50%，生命上限 +150%', once:true,
+      f:()=>{ armorCap=Math.max(10,Math.round(armorCap*0.5)); armor=Math.min(armor,armorCap);
+              const old=perk.maxHp; perk.maxHp=Math.min(1000,Math.round(perk.maxHp*2.5));
+              hp=Math.min(perk.maxHp,hp+(perk.maxHp-old)); } },
+    { n:'坚硬外壳',  d:'护盾最大值 +150%，生命上限 -30%', once:true,
+      f:()=>{ armorCap=Math.min(1000,Math.round(armorCap*2.5)); armor=armorCap;
+              perk.maxHp=Math.max(40,Math.round(perk.maxHp*0.7)); hp=Math.min(hp,perk.maxHp); } },
 ];
 
 /* 究极怪物（祭坛召唤，玩家自选） */
@@ -513,10 +552,10 @@ const dmgTexts=[], tracers=[], towers=[];
 let moveAxis={x:0,z:0}, joyId=null, joyStart=null, lookId=null, lookPrev=null, isTouch=false;
 function spawnDmgText(pos,text,color){ const el=document.createElement('div'); el.className='dmgnum'; el.textContent=text; el.style.color=color||'#fff';
     document.body.appendChild(el); dmgTexts.push({el,pos:pos.clone(),life:0.9}); if(dmgTexts.length>44){ const o=dmgTexts.shift(); if(o.el.parentNode)o.el.remove(); } }
-function spawnTracer(a,b){ try{ const g=new THREE.BufferGeometry().setFromPoints([a,b]);
+function spawnTracer(a,b){ if(!SETTINGS.tracer) return; try{ const g=new THREE.BufferGeometry().setFromPoints([a,b]);
     const m=new THREE.LineBasicMaterial({color:0xfff0a0,transparent:true,opacity:0.9,depthTest:false});
     const l=new THREE.Line(g,m); scene.add(l); tracers.push({l,life:0.08}); }catch(e){} }
-function spawnTracerP(a,b){ try{ const g=new THREE.BufferGeometry().setFromPoints([a,b]);
+function spawnTracerP(a,b){ if(!SETTINGS.tracer) return; try{ const g=new THREE.BufferGeometry().setFromPoints([a,b]);
     const m=new THREE.LineBasicMaterial({color:0xb45cff,transparent:true,opacity:0.85,depthTest:false});
     const l=new THREE.Line(g,m); scene.add(l); tracers.push({l,life:0.10}); }catch(e){} }
 function attachBarName(en,sc,nameTxt,color){ const c=document.createElement('canvas'); c.width=64; c.height=8;
@@ -1036,7 +1075,6 @@ function toggleShop(force, death){ shopDeathMode=!!death;
     }
 }
 document.getElementById('deadShop').onclick=()=>{ deathShown=true; openDeathShop(); };
-document.getElementById('deadRedeploy').onclick=()=>redeploy();
 document.getElementById('deadHome').onclick=()=>{ location.reload(); };
 document.getElementById('shopClose').onclick=()=>{ toggleShop(false,false); if(deathShown){ document.getElementById('dead').style.display='flex'; document.body.style.cursor='default'; } };
 function addZone(wrap,txt,color){ const h=document.createElement('div'); h.textContent=txt;
@@ -1152,7 +1190,7 @@ function renderPerkCards(){
     const free=perkRefreshes<1, cost=free?0:20;
     const rb=document.createElement('button'); rb.className='go';
     rb.style.cssText='margin-top:14px;background:#356;color:#cef';
-    rb.textContent = free?'刷新选项（首次免费）':('刷新选项（'+cost+' 金币）');
+    rb.textContent = free?'刷新选项（本次免费）':('刷新选项（'+cost+' 金币）');
     const cant = !free && coins<cost;
     if(cant){ rb.style.opacity=.4; rb.style.cursor='not-allowed'; }
     rb.onclick=()=>{ if(perkRefreshes<1){ perkRefreshes++; } else { if(coins<cost){ flashMsg('金币不足',700); return; } coins-=cost; }
@@ -1162,6 +1200,7 @@ function renderPerkCards(){
 function openPerkChoice(){
     if(perkOpen||shopOpen||summonOpen) return;
     perkOpen=true; isMouseDown=false;
+    perkRefreshes=0;   // 每次弹出卡牌选择均获得一次免费刷新机会
     if(document.pointerLockElement) document.exitPointerLock();
     document.body.style.cursor='pointer';
     renderPerkCards();
@@ -1267,7 +1306,7 @@ function spawnEnemy(){
     if(boss){ SFX.boss(); flashMsg('BOSS 出现！',1800); }
 }
 for(let i=0;i<7;i++) spawnEnemy();
-setInterval(()=>{ if(running&&alive&&!modal&&enemies.length<8) spawnEnemy(); }, 2200);
+setInterval(()=>{ if(running&&alive&&!isBusy()&&enemies.length<8) spawnEnemy(); }, 2200);
 
 /* ================= 射击（爆头翻倍） ================= */
 // 受击闪红：跳过没有材质的子节点（如光晕 PointLight），避免抛异常中断伤害结算；
@@ -1307,9 +1346,12 @@ function fire(){
     for(let p=0;p<gun.pellets;p++){
         const sp=ads?gun.spread*0.25:gun.spread;
         raycaster.setFromCamera({x:(Math.random()-0.5)*sp,y:(Math.random()-0.5)*sp},camera);
+        // 弹道按实际射线（准心）绘制：起点取射线上近处一点，避免视觉上偏到准心右下角
+        const rStart=raycaster.ray.origin.clone().addScaledVector(raycaster.ray.direction,1.1);
         const hits=raycaster.intersectObjects(enemies,true);
-        if(!hits.length){ spawnTracer(muzzlePos, raycaster.ray.origin.clone().addScaledVector(raycaster.ray.direction,60)); continue; }
-        spawnTracer(muzzlePos, hits[0].point.clone());
+        if(!hits.length){ spawnTracer(rStart, rStart.clone().addScaledVector(raycaster.ray.direction,60)); continue; }
+        spawnTracer(muzzlePos, rStart.clone());
+        spawnTracer(rStart, hits[0].point.clone());
         const hitObj=hits[0].object;
         let t=hitObj;
         while(t.parent&&!enemies.includes(t)) t=t.parent;
@@ -1470,6 +1512,12 @@ function animate(){
             hp=Math.min(perk.maxHp,hp+perk.regen*dt);
             document.getElementById('hp').textContent=Math.round(hp);
             document.getElementById('hpFill').style.width=Math.max(0,Math.min(100,hp/perk.maxHp*100))+'%';
+        }
+        // 修甲包：每秒恢复护甲值
+        if(running&&alive&&!downed&&perk.armorRegen>0&&armor<armorCap){
+            armor=Math.min(armorCap,armor+perk.armorRegen*dt);
+            const av=document.getElementById('armorVal'); if(av) av.textContent=Math.round(armor);
+            const af=document.getElementById('armorFill'); if(af) af.style.width=Math.max(0,Math.min(100,armor/armorCap*100))+'%';
         }
         // 击倒：流血 / 自救计时
         if(downed&&running&&alive){
@@ -1683,7 +1731,7 @@ function altarDefeat(){
 function goDown(){
     if(downed) return;
     if(altarFight){ handleDeath(); return; }   // 祭坛战仍按献祭失败处理
-    if((inventory.revive||0)<=0){ gameOver(); return; }   // 无自救器：直接阵亡（可重新部署/返回主界面）
+    if((inventory.revive||0)<=0){ gameOver(); return; }   // 无自救器：直接阵亡（可商店升级/返回主界面）
     downed=true; reviveActive=false; reviveT0=0; isMouseDown=false; ads=false;
     document.getElementById('scope').style.display='none';
     document.getElementById('zoomTag').style.display='none';
@@ -1806,7 +1854,7 @@ function gameOver(){
         if(!keepBoss){
             armorTier=0; backpackTier=0; kills=0; lastPerkKills=0; armor=0; armorCap=100;
             inventory.medkit=0; inventory.ammo=0; inventory.armor=0; inventory.grenade=2; inventory.tower=0; inventory.revive=0;
-            Object.assign(perk,{dmgMul:1,magMul:1,rateMul:1,reloadMul:1,regen:0,healOnKill:0,maxHp:100,moveMul:1,critRun:false,burn:false,alloy:false,undying:false});
+            Object.assign(perk,{dmgMul:1,magMul:1,rateMul:1,reloadMul:1,regen:0,healOnKill:0,maxHp:100,moveMul:1,critRun:false,burn:false,alloy:false,undying:false,steady:false,armorRegen:0,bagExtra:0});
             perkCount={}; combo=0;
             bulletLevel=1; gunUp={}; towerLevel=1; gripLevel=1; hp=100; primaryGun=GUNS[0]; gun=GUNS[0]; curSlot=0;
         }
@@ -1979,6 +2027,10 @@ function syncSettingsUI(){
     document.getElementById('setFps').value=String(SETTINGS.fps);
     document.getElementById('setRenderDist').value=SETTINGS.renderDist;
     document.getElementById('setRdVal').textContent=SETTINGS.renderDist;
+    const tr=document.getElementById('setTracer'); if(tr) tr.value=SETTINGS.tracer?'1':'0';
+    const sd=document.getElementById('setSound'); if(sd) sd.value=SETTINGS.sound?'1':'0';
+    const vv=document.getElementById('setVolume'); if(vv) vv.value=SETTINGS.volume;
+    const vol=document.getElementById('setVolVal'); if(vol) vol.textContent=Math.round(SETTINGS.volume)+'%';
     document.getElementById('setKeySize').value=SETTINGS.keySize;
     document.getElementById('setKeySizeVal').textContent='按键大小 '+Number(SETTINGS.keySize).toFixed(1)+'×';
     const ebtn=document.getElementById('setKeyEdit'); if(ebtn) ebtn.textContent=SETTINGS.customKeys?'结束编辑':'编辑键位';
@@ -1993,6 +2045,10 @@ function bindSettingsUI(){
     G('setQuality').onchange=e=>{ SETTINGS.quality=e.target.value; applyQuality(); savePrefs(); };
     G('setFps').onchange=e=>{ SETTINGS.fps=parseInt(e.target.value,10); savePrefs(); };
     G('setRenderDist').oninput=e=>{ SETTINGS.renderDist=parseInt(e.target.value,10); document.getElementById('setRdVal').textContent=SETTINGS.renderDist; applyRenderDist(); savePrefs(); };
+    G('setTracer').onchange=e=>{ SETTINGS.tracer=e.target.value==='1'; savePrefs(); flashMsg(SETTINGS.tracer?'已开启弹道显示':'已关闭弹道显示',900); };
+    G('setSound').onchange=e=>{ SETTINGS.sound=e.target.value==='1'; savePrefs(); if(SETTINGS.sound) SFX.card(); flashMsg(SETTINGS.sound?'已开启音效':'已关闭音效',900); };
+    G('setVolume').oninput=e=>{ SETTINGS.volume=parseInt(e.target.value,10); document.getElementById('setVolVal').textContent=SETTINGS.volume+'%'; savePrefs(); };
+    G('setVolume').onchange=()=>{ if(SETTINGS.sound) SFX.coin(); };
     G('setKeySize').oninput=e=>{ SETTINGS.keySize=parseFloat(e.target.value); document.getElementById('setKeySizeVal').textContent='按键大小 '+SETTINGS.keySize.toFixed(1)+'×'; applyKeySize(); savePrefs(); };
     G('setKeyEdit').onclick=()=>{ SETTINGS.customKeys=!SETTINGS.customKeys; if(!SETTINGS.customKeys) savePrefs(); syncSettingsUI(); flashMsg(SETTINGS.customKeys?'键位编辑：拖动按钮摆位':'键位已保存',1200); };
     G('setKeyReset').onclick=()=>{ mkeyOverride={}; savePrefs(); applyMKeys(); flashMsg('键位已重置为默认',1000); };
