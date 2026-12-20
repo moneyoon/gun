@@ -186,9 +186,10 @@
 
 <div class="overlay" id="about" style="display:none">
     <h1>关于 · 方块战场</h1>
-    <div style="color:#9cf;font-size:15px;margin-bottom:10px">版本 v20 · 更新日期 2026-12-20</div>
+    <div style="color:#9cf;font-size:15px;margin-bottom:10px">版本 v21 · 更新日期 2026-12-20</div>
     <div id="aboutBody" style="max-width:660px;max-height:66vh;overflow:auto;text-align:left;color:#bcd;font-size:14px;line-height:1.85;background:#101826;border:1px solid #345;border-radius:10px;padding:16px 20px">
        <b style="color:#0ff">更新日志</b><br>
+       · 【v21】新增卡牌：汲取、未知数、狙击手、致命赌徒、贪婪、玻璃心<br>
        · 【v20】准心改为外围空心十字并加中心准星点；弹道改按准心射线绘制，修正子弹看起来从准心右下角射出<br>
        · 新增卡牌：坚如磐石（站立不动伤害 +30%）、修甲包（每秒恢复 2 点护甲）、大背包（背包容量 +1）、放手一搏（护盾 -50% / 生命上限 +150%）、坚硬外壳（护盾 +150% / 生命上限 -30%）<br>
        · 每次弹出卡牌选择均可免费刷新一次选项；阵亡界面移除“重新部署”按钮<br>
@@ -454,7 +455,7 @@ function cycleZoom(){
 
 /* ================= 强化词条 / 金币 / 防弹衣 / 背包 ================= */
 const perk = { dmgMul:1, magMul:1, rateMul:1, reloadMul:1, regen:0, healOnKill:0, maxHp:100, moveMul:1, critRun:false, thorns:0, runGun:false, calm:false, burn:false, alloy:false, undying:false,
-                steady:false, armorRegen:0, bagExtra:0 };
+                steady:false, armorRegen:0, bagExtra:0, drain:0, variance:false, sniper:false, gamble:false, coinOnKill:0, glass:false };
 let coins = 0, armorTier = 0, backpackTier = 0, shopOpen = false, perkOpen = false, lastPerkKills = 0;
 let paused = false, summonOpen = false, altarFight = false, nearAltar = false, settingsOpen = false;
 const ARMOR_TIERS = [50,120,220,350,520,720,1000];
@@ -467,9 +468,14 @@ function effMag(){ return Math.max(1, Math.round(gun.mag*perk.magMul*gunMagMul()
 function effRate(){ return gun.rate*perk.rateMul*gunRateMul()*(downed?2.5:1); }
 function effReload(){ return gun.reload*perk.reloadMul; }
 function effDmg(){ return gun.dmg*perk.dmgMul*gunDmgMul()*bulletMul(); }
+function enemiesNear(r){ let c=0; const cp=camera.position; for(const en of enemies){ if(en.position.distanceTo(cp)<r) c++; } return c; }
 function playerShotDmg(){ let d=effDmg(); if(downed) d*=0.4;
     else if(perk.runGun && movingNow) d*=1.3;
     else if(perk.steady && !movingNow) d*=1.3;
+    if(perk.sniper && enemiesNear(12)===0) d*=2;
+    if(perk.glass && hp<perk.maxHp*0.5) d*=1.4;
+    if(perk.variance) d*=(0.7+Math.random()*1.3);
+    if(perk.gamble) d*=(Math.random()<0.5?3:0.5);
     return d; }
 function isBusy(){ return bagOpen||shopOpen||perkOpen||summonOpen||paused||settingsOpen; }
 
@@ -513,6 +519,12 @@ const PERKS = [
     { n:'坚硬外壳',  d:'护盾最大值 +150%，生命上限 -30%', once:true,
       f:()=>{ armorCap=Math.min(1000,Math.round(armorCap*2.5)); armor=armorCap;
               perk.maxHp=Math.max(40,Math.round(perk.maxHp*0.7)); hp=Math.min(hp,perk.maxHp); } },
+    { n:'汲取', d:'命中敌人时恢复本次伤害5%的生命（可叠加）', f:()=>{ perk.drain+=0.05; } },
+    { n:'未知数', d:'造成的伤害在70%~200%之间随机浮动', once:true, f:()=>{ perk.variance=true; } },
+    { n:'狙击手', d:'当周围(12米内)没有敌人时，伤害 +100%', once:true, f:()=>{ perk.sniper=true; } },
+    { n:'致命赌徒', d:'每次射击 50% 概率伤害×3、50% 概率×0.5（高风险高回报）', once:true, f:()=>{ perk.gamble=true; } },
+    { n:'贪婪', d:'每次击杀额外获得 15 金币（可叠加）', f:()=>{ perk.coinOnKill+=15; } },
+    { n:'玻璃心', d:'生命低于50%时，伤害 +40%', once:true, f:()=>{ perk.glass=true; } },
 ];
 
 /* 究极怪物（祭坛召唤，玩家自选） */
@@ -828,7 +840,7 @@ function killEnemy(en){
     let coin;
     if(wasSuper){ coin=en.userData.coin; altarFight=false; }
     else coin = wasBoss ? (40+Math.floor(Math.random()*40)) : (3+Math.floor(Math.random()*7));
-    coins+=coin; SFX.coin();
+    coin+=(perk.coinOnKill||0); coins+=coin; SFX.coin();
     if(!wasSuper&&!wasBoss){ const now=performance.now(); combo=(now-lastKillT<3000)?combo+1:1; lastKillT=now; if(combo>=5&&combo%5===0){ const bb=10+combo; coins+=bb; flashMsg('连杀 x'+combo+'！额外 +'+bb+' 金币',1400);} } else { combo=0; }
     if(wasSuper){ setTimeout(()=>{ if(running&&alive&&!perkOpen&&!shopOpen&&!summonOpen) openPerkChoice(); },400); }
     if(perk.healOnKill>0) hp=Math.min(perk.maxHp,hp+perk.healOnKill);
@@ -1331,7 +1343,7 @@ function fire(){
         raycaster.setFromCamera({x:0,y:0},camera);
         const hits=raycaster.intersectObjects(enemies,true);
         for(const h of hits){ let t=h.object; while(t.parent&&!enemies.includes(t))t=t.parent;
-            if(enemies.includes(t)){ if(camera.position.distanceTo(t.position)<gun.range){ let d=playerShotDmg(); const hd=(h.object.userData&&h.object.userData.isHead); if(hd)d*=2; t.hp-=d; hitFlash(t); if(perk.burn)applyBurn(t,d); const pp=t.position.clone(); pp.y+=1.0; spawnDmgText(pp,(hd?'爆头 ':'')+Math.round(d),hd?'#ff5a5a':'#ffe08a'); updateHealthBar(t); if(t.hp<=0)killEnemy(t); } break; } }
+            if(enemies.includes(t)){ if(camera.position.distanceTo(t.position)<gun.range){ let d=playerShotDmg(); const hd=(h.object.userData&&h.object.userData.isHead); if(hd)d*=2; t.hp-=d; if(perk.drain){ const _h=Math.max(1,Math.round(d*perk.drain)); if(hp<perk.maxHp){ hp=Math.min(perk.maxHp,hp+_h); updateHUD(); } } hitFlash(t); if(perk.burn)applyBurn(t,d); const pp=t.position.clone(); pp.y+=1.0; spawnDmgText(pp,(hd?'爆头 ':'')+Math.round(d),hd?'#ff5a5a':'#ffe08a'); updateHealthBar(t); if(t.hp<=0)killEnemy(t); } break; } }
         return;
     }
     if(now-lastShot<effRate()) return;
@@ -1362,6 +1374,7 @@ function fire(){
             if(perk.critRun){ critStreak++; if(critStreak>=3){ critStreak=0; infAmmoUntil=performance.now()+1000; SFX.inf(); flashMsg('暴击连击！无限弹药 1 秒',900); } }
         } else SFX.hit();
         t.hp-=d;
+        if(perk.drain){ const _h=Math.max(1,Math.round(d*perk.drain)); if(hp<perk.maxHp){ hp=Math.min(perk.maxHp,hp+_h); updateHUD(); } }
         hitFlash(t);
         if(perk.burn) applyBurn(t,d);
         { const pp=t.position.clone(); pp.y+=1.0; spawnDmgText(pp,(isHead?'爆头 ':'')+Math.round(d),isHead?'#ff5a5a':'#fff'); updateHealthBar(t); }
